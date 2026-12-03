@@ -1,0 +1,8 @@
+services:
+  studio:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - STUDIO_MODE=development
+    restart: unless-stopped

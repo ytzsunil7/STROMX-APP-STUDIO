@@ -46,3 +46,13 @@ body{background:radial-gradient(ellipse at 12% 0%,#173652 0,transparent 38%),rad
  .editor-layout{grid-template-columns:88px minmax(0,1fr)}.file-panel{padding:10px 6px}.file-panel>b{font-size:8px}.file-entry{font-size:9px;padding:9px 5px}
  #editor{height:390px}.editor-tab{padding:9px 10px;font-size:10px}iframe{height:60vh;min-height:320px}
 }
+
+.build-output{margin-top:14px;padding:16px;border:1px solid rgba(112,193,244,.2);border-radius:15px;background:linear-gradient(135deg,rgba(24,49,75,.82),rgba(13,22,39,.9));color:#dcecff}
+.build-status-head{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13px}
+.build-status-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:rgba(60,164,215,.18);color:#83dcff;font-size:18px}
+.build-status-copy{color:#9bb2ca;font-size:11px;line-height:1.6;margin:9px 0}
+.build-progress{height:5px;background:#263c55;border-radius:9px;overflow:hidden;margin:12px 0}
+.build-progress i{display:block;height:100%;width:38%;background:linear-gradient(90deg,#49c7f3,#a18cff);border-radius:9px;animation:buildMove 1.5s ease-in-out infinite}
+.build-progress.done i{width:100%;animation:none}
+.build-download{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:7px;padding:12px 17px;border-radius:11px;background:linear-gradient(110deg,#239cce,#626de0);color:white!important;text-decoration:none;font-size:12px;font-weight:700}
+@keyframes buildMove{0%{transform:translateX(-110%)}100%{transform:translateX(270%)}}

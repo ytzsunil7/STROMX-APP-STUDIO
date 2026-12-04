@@ -97,6 +97,60 @@ def dispatch_build(pid,p,job):
     except urllib.error.URLError: raise HTTPException(502,"Could not connect to GitHub") from None
     return {"id":job,"project_id":pid,"target":"android","status":"queued","message":"Build sent to GitHub Actions.","actions_url":"https://github.com/"+repo+"/actions"}
 
+
+def github_api(path, accept="application/vnd.github+json"):
+    token=os.getenv("GITHUB_TOKEN"); repo=os.getenv("GITHUB_REPOSITORY","ytzsunil7/STROMX-APP-STUDIO")
+    if not token: raise HTTPException(503,"APK build service is not connected.")
+    url="https://api.github.com/repos/"+repo+"/"+path.lstrip("/")
+    req=urllib.request.Request(url,headers={"Accept":accept,"Authorization":"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"STROMX-App-Studio"})
+    try:
+        with urllib.request.urlopen(req,timeout=35) as response: return response.read()
+    except urllib.error.HTTPError as e: raise HTTPException(502,"Could not read APK build status from GitHub ("+str(e.code)+").") from None
+    except urllib.error.URLError: raise HTTPException(502,"Could not connect to the APK build service.") from None
+
+def find_build_run(job):
+    raw=github_api("actions/runs?event=repository_dispatch&per_page=50")
+    data=json.loads(raw.decode("utf-8"))
+    expected="STROMX APK Build - "+job
+    for run in data.get("workflow_runs",[]):
+        if (run.get("run_name") or run.get("display_title") or "")==expected: return run
+    return None
+
+@app.get("/api/projects/{pid}/build/{job}/status")
+def build_status(pid:str,job:str,u=Depends(user_from_header)):
+    owned(u,pid)
+    run=find_build_run(job)
+    if not run: return {"id":job,"status":"queued","message":"Waiting for the cloud builder to start..."}
+    status=run.get("status","queued")
+    result={"id":job,"status":status,"conclusion":run.get("conclusion"),"message":"Building your Android APK..." if status!="completed" else "Build finished."}
+    if status=="completed" and run.get("conclusion")=="success":
+        artifacts=json.loads(github_api("actions/runs/"+str(run["id"])+"/artifacts").decode("utf-8")).get("artifacts",[])
+        artifact=next((a for a in artifacts if a.get("name")=="stromx-android-apk" and not a.get("expired")),None)
+        if artifact:
+            result["download_url"]="/api/projects/"+pid+"/build/"+job+"/download"
+            result["message"]="Your APK is ready to download."
+        else:
+            result["conclusion"]="failure";result["message"]="Build completed, but the APK artifact was not found."
+    elif status=="completed": result["message"]="APK build "+str(run.get("conclusion") or "failed")+". Please try again."
+    return result
+
+@app.get("/api/projects/{pid}/build/{job}/download")
+def download_built_apk(pid:str,job:str,u=Depends(user_from_header)):
+    owned(u,pid)
+    run=find_build_run(job)
+    if not run or run.get("status")!="completed" or run.get("conclusion")!="success": raise HTTPException(409,"Your APK is not ready yet.")
+    artifacts=json.loads(github_api("actions/runs/"+str(run["id"])+"/artifacts").decode("utf-8")).get("artifacts",[])
+    artifact=next((a for a in artifacts if a.get("name")=="stromx-android-apk" and not a.get("expired")),None)
+    if not artifact: raise HTTPException(404,"APK artifact is no longer available.")
+    archive=github_api("actions/artifacts/"+str(artifact["id"])+"/zip")
+    try:
+        with zipfile.ZipFile(BytesIO(archive)) as z:
+            apk_name=next((n for n in z.namelist() if n.lower().endswith(".apk")),None)
+            if not apk_name: raise HTTPException(404,"APK file was not found in the build artifact.")
+            apk=z.read(apk_name)
+    except zipfile.BadZipFile: raise HTTPException(502,"The APK artifact could not be opened.") from None
+    return StreamingResponse(BytesIO(apk),media_type="application/vnd.android.package-archive",headers={"Content-Disposition":'attachment; filename="stromx-'+pid+'.apk"'})
+
 @app.post("/api/projects/{pid}/build")
 def build(pid:str,body:BuildRequest,u=Depends(user_from_header)):
     p=owned(u,pid)

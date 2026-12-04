@@ -1,5 +1,5 @@
 
-name: STROMX Android APK Build
+name: STROMX Android Build Environment
 
 on:
   workflow_dispatch:
@@ -9,9 +9,13 @@ permissions:
 
 jobs:
   build:
-    name: Prepare Android Build Environment
-    runs-on: ubuntu-latest
+    name: Prepare Android SDK
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
       - name: Checkout repository
@@ -28,25 +32,38 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: true
-
-      - name: Accept Android SDK licenses
+      - name: Find Android SDK Manager
+        shell: bash
         run: |
-          yes | sdkmanager --licenses
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 
-      - name: Install Android SDK packages
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "sdkmanager not found at expected path"
+            find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f
+            exit 1
+          fi
+
+          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --version
+
+      - name: Accept Android SDK Licenses
+        shell: bash
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          set -o pipefail
+          yes | "$SDKMANAGER" --licenses
 
-      - name: Verify Android SDK
+      - name: Install Android SDK Packages
+        shell: bash
+        run: |
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Verify Build Environment
         run: |
           java -version
           node --version
-          adb version
-          sdkmanager --list_installed
-          echo "STROMX BUILD ENVIRONMENT READY"
+          "$ANDROID_HOME/platform-tools/adb" version
+          echo "STROMX ANDROID SDK READY"
           

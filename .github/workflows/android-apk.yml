@@ -38,7 +38,7 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 
           if [ ! -x "$SDKMANAGER" ]; then
-            echo "sdkmanager not found at expected path"
+            echo "sdkmanager not found"
             find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f
             exit 1
           fi
@@ -49,8 +49,11 @@ jobs:
       - name: Accept Android SDK Licenses
         shell: bash
         run: |
-          set -o pipefail
-          yes | "$SDKMANAGER" --licenses
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses || true
+
+          echo "Checking license acceptance..."
+          "$SDKMANAGER" --licenses </dev/null
 
       - name: Install Android SDK Packages
         shell: bash
@@ -61,6 +64,7 @@ jobs:
             "build-tools;35.0.0"
 
       - name: Verify Build Environment
+        shell: bash
         run: |
           java -version
           node --version

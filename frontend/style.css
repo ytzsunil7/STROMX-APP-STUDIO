@@ -56,3 +56,11 @@ body{background:radial-gradient(ellipse at 12% 0%,#173652 0,transparent 38%),rad
 .build-progress.done i{width:100%;animation:none}
 .build-download{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:7px;padding:12px 17px;border-radius:11px;background:linear-gradient(110deg,#239cce,#626de0);color:white!important;text-decoration:none;font-size:12px;font-weight:700}
 @keyframes buildMove{0%{transform:translateX(-110%)}100%{transform:translateX(270%)}}
+
+
+/* Fix mobile bottom navigation icons and touch targets */
+@media(max-width:700px){
+ .bottom-nav .nav>span{display:block;margin:0;line-height:1}
+ .bottom-nav .nav>small{display:block;line-height:1.2}
+ .bottom-nav .nav{min-width:0;padding:5px 2px}
+}

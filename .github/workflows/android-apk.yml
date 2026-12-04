@@ -1,4 +1,5 @@
 name: STROMX Android APK Builder
+run-name: STROMX APK Build - ${{ github.event.client_payload.job_id || 'manual' }}
 
 on:
   repository_dispatch:

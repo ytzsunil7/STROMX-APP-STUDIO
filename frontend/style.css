@@ -151,3 +151,24 @@ body{background:radial-gradient(ellipse at 12% 0%,#173652 0,transparent 38%),rad
 .bottom-nav{
  border-color:rgba(255,167,38,.25);
 }
+
+
+/* App Configuration Center */
+.config-card{width:min(760px,100%);max-height:90vh;overflow:auto;padding:24px}
+.config-intro,.config-hint{color:var(--muted);font-size:12px;line-height:1.55}
+.config-section{margin-top:20px;padding:16px;border:1px solid rgba(255,167,38,.2);border-radius:14px;background:rgba(8,14,25,.34)}
+.config-section h3{margin:0 0 12px;font:600 14px 'Space Grotesk';color:#FFD54F}
+.config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.config-grid label,.config-card>label{display:block;margin:0;color:#aebdd0;font-size:11px}
+.config-grid input:not([type=checkbox]):not([type=color]),.config-grid select,.config-card>label input{width:100%;margin-top:6px;padding:11px;background:#091321;border:1px solid rgba(255,167,38,.25);border-radius:9px;color:#fff;min-width:0}
+.config-grid input[type=color]{display:block;width:100%;height:40px;margin-top:6px;border:1px solid rgba(255,167,38,.25);border-radius:9px;background:#091321;padding:3px}
+.config-grid input[type=file]{font-size:10px}
+.permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.permission-grid label,.config-check{display:flex!important;align-items:center;gap:8px;color:#d5dfeb!important;font-size:11px!important}
+.permission-grid input,.config-check input{accent-color:#FF8A00;width:16px;height:16px}
+.config-summary{display:grid;gap:0}
+.config-summary div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:11px}
+.config-summary span{color:var(--muted)}.config-summary b{text-align:right;overflow-wrap:anywhere}
+.config-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.config-actions button:first-child{background:transparent;color:#c6d2df;border:1px solid var(--line);border-radius:10px;padding:11px 15px}
+@media(max-width:520px){.config-card{padding:18px 14px}.config-grid,.permission-grid{grid-template-columns:1fr}.config-section{padding:12px}.config-actions{flex-direction:column-reverse}.config-actions button{width:100%}}

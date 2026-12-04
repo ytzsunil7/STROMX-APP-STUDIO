@@ -15,14 +15,15 @@ def settings():
     return url,key
 
 def request(path,token,method="GET",payload=None,query=None,prefer=None):
-    url,key=settings()
+    base,key=settings()
+    url=base+path
     if query: url+="?"+urlencode(query,doseq=True)
     headers={"apikey":key,"Authorization":"Bearer "+token,"Accept":"application/json","User-Agent":"STROMX-App-Studio/0.3"}
     data=None
     if payload is not None: data=json.dumps(payload).encode(); headers["Content-Type"]="application/json"
     if prefer: headers["Prefer"]=prefer
     try:
-        with urlopen(Request(url+path,data=data,headers=headers,method=method),timeout=20) as r:
+        with urlopen(Request(url,data=data,headers=headers,method=method),timeout=20) as r:
             raw=r.read()
             return json.loads(raw.decode()) if raw else None
     except HTTPError as e: raise StoreError(e.code,e.read(1024).decode(errors="replace")[:500]) from None

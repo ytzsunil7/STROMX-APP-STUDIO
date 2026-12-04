@@ -44,3 +44,15 @@ separate resource limits.
 - Never expose the Docker socket to the public API service.
 - Add malware scanning, dependency allowlists, build log redaction and cleanup.
 - Use HTTPS and private artifact URLs.
+
+
+## Supabase Auth and permanent project storage
+
+1. Create a Supabase project and apply \`supabase/migrations/20261204000100_user_projects_and_private_storage.sql\` in its SQL Editor.
+2. Configure the Auth site URL as the Render app URL and enable email/password sign-in.
+3. Add Render variables \`SUPABASE_URL\` and \`SUPABASE_PUBLISHABLE_KEY\` from Supabase project settings. Never use a service-role key in browser code or this API.
+4. Redeploy Render. New accounts may need email confirmation before first sign-in.
+
+The API validates each bearer token against Supabase Auth and makes database calls with that user's token. RLS restricts each user to rows where auth.uid() equals user_id. Source files are stored in the projects.files JSONB column and survive Render restarts. A private project-archives bucket is provisioned with per-user folder policies.
+
+Old filesystem-only projects are not automatically migrated; export or recreate them before retiring the old deployment.

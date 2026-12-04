@@ -44,3 +44,33 @@ document.addEventListener("click",event=>{
  const templateCard=event.target.closest("[data-template]");
  if(templateCard){selectedTemplate=templateCard.dataset.template;openModal();document.querySelectorAll(".template-choice").forEach(x=>x.classList.toggle("selected",x.dataset.choice===selectedTemplate));return;}
 });
+
+
+// Minecraft-inspired Damage Indicator particles on interactive UI taps/clicks
+(function(){
+ const layer=document.createElement("div");
+ layer.id="damageParticleLayer";
+ layer.setAttribute("aria-hidden","true");
+ document.body.appendChild(layer);
+ document.addEventListener("pointerdown",event=>{
+  if(event.button!==undefined&&event.button!==0)return;
+  const target=event.target.closest('button,a,input,select,textarea,[role="button"],.template-card,.project-item,.file-entry,[data-page],[data-editor-tab]');
+  if(!target||target.disabled||target.closest("#cinematicLoader"))return;
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const x=event.clientX,y=event.clientY;
+  const palette=["#ff5548","#ff7655","#ff9a45","#ffc15b","#e94343"];
+  for(let i=0;i<9;i++){
+   const p=document.createElement("i");
+   const angle=(Math.PI*2*i/9)+(Math.random()-.5)*.35;
+   const distance=18+Math.random()*23;
+   p.className="damage-particle";
+   p.style.left=x+"px";p.style.top=y+"px";
+   p.style.setProperty("--dx",(Math.cos(angle)*distance)+"px");
+   p.style.setProperty("--dy",(Math.sin(angle)*distance)+"px");
+   p.style.setProperty("--size",(3+Math.random()*4)+"px");
+   p.style.setProperty("--particle-color",palette[i%palette.length]);
+   layer.appendChild(p);
+   p.addEventListener("animationend",()=>p.remove(),{once:true});
+  }
+ },{passive:true});
+})();

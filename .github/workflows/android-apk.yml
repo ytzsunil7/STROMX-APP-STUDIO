@@ -1,18 +1,18 @@
-
-name: STROMX Android Build Environment
+name: STROMX Android APK Builder
 
 on:
+  repository_dispatch:
+    types: [stromx_build_apk]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Prepare Android SDK
+  build-apk:
+    name: Build Android APK
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
-
+    timeout-minutes: 45
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -30,44 +30,65 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '22'
 
-      - name: Find Android SDK Manager
+      - name: Prepare web app files
+        shell: bash
+        run: |
+          mkdir -p www
+          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            python - <<'PY'
+          import json, os
+          event = json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8"))
+          payload = event.get("client_payload", {})
+          files = payload.get("files", [])
+          if not files:
+              raise SystemExit("No project files were received from STROMX backend")
+          for item in files:
+              path = item.get("path", "")
+              if not path or path.startswith("/") or ".." in path.split("/"):
+                  raise SystemExit("Unsafe project file path: " + repr(path))
+              target = os.path.realpath(os.path.join("www", path))
+              if not target.startswith(os.path.realpath("www") + os.sep):
+                  raise SystemExit("Project file path escaped www directory")
+              os.makedirs(os.path.dirname(target), exist_ok=True)
+              with open(target, "w", encoding="utf-8") as f:
+                  f.write(item.get("content", ""))
+          PY
+          else
+            cat > www/index.html <<'HTML'
+          <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STROMX Test App</title></head><body><h1>STROMX Android Build Test</h1><p>Build workflow is connected.</p></body></html>
+          HTML
+          fi
+          test -f www/index.html
+
+      - name: Install Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli
+          npx cap init "STROMX App" "com.stromx.appstudio" --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Accept Android SDK licenses
         shell: bash
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-
-          if [ ! -x "$SDKMANAGER" ]; then
-            echo "sdkmanager not found"
-            find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f
-            exit 1
+          if [ -x "$SDKMANAGER" ]; then
+            set +o pipefail
+            yes | "$SDKMANAGER" --licenses || true
           fi
 
-          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-          "$SDKMANAGER" --version
-
-      - name: Accept Android SDK Licenses
-        shell: bash
+      - name: Build debug APK
         run: |
-          set +o pipefail
-          yes | "$SDKMANAGER" --licenses || true
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
-          echo "Checking license acceptance..."
-          "$SDKMANAGER" --licenses </dev/null
-
-      - name: Install Android SDK Packages
-        shell: bash
-        run: |
-          "$SDKMANAGER" --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
-
-      - name: Verify Build Environment
-        shell: bash
-        run: |
-          java -version
-          node --version
-          "$ANDROID_HOME/platform-tools/adb" version
-          echo "STROMX ANDROID SDK READY"
-          
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stromx-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

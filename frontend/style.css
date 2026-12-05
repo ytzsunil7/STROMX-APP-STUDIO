@@ -194,3 +194,33 @@ body{background:radial-gradient(ellipse at 12% 0%,#173652 0,transparent 38%),rad
 .google-signin{display:flex;align-items:center;justify-content:center;gap:11px;padding:12px;border:1px solid rgba(255,255,255,.22);border-radius:11px;background:rgba(255,255,255,.07);color:#f5f7fb;font:600 13px inherit;cursor:pointer}
 .google-signin:disabled{opacity:.55;cursor:wait}.google-g{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#4285f4;font:700 15px Arial}
 .profile-signout,.profile-edit,.account-btn,.bottom-nav .nav{cursor:pointer;touch-action:manipulation}
+
+
+/* STROMX branded workspace header + notification center */
+.main header{position:relative;display:flex;align-items:center;gap:15px;min-height:66px;padding-bottom:15px;border-bottom:1px solid rgba(255,167,38,.16);margin-bottom:22px}
+.header-brand{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.header-brand .brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;font:800 22px 'Space Grotesk';box-shadow:0 0 20px rgba(255,109,0,.2)}
+.header-brand>div:last-child{display:flex;flex-direction:column;line-height:1.05}
+.header-brand b{font:800 13px 'Space Grotesk';letter-spacing:1.4px;color:#fff}
+.header-brand small{font-size:8px;letter-spacing:2px;color:#FFD54F;margin-top:4px}
+.header-page-title{min-width:0;flex:1}
+.header-page-title h2{margin:3px 0 0;font:700 19px 'Space Grotesk';color:#f4f7fb}
+.header-page-title>small{font-size:8px;letter-spacing:1.5px;color:#8fa0b6}
+.notification-wrap{position:relative;flex-shrink:0}
+.notification-btn{position:relative;display:flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid rgba(255,167,38,.35);border-radius:13px;background:linear-gradient(135deg,rgba(255,167,38,.13),rgba(255,109,0,.07));color:#ffe1a1;font-weight:700;font-size:11px;cursor:pointer;touch-action:manipulation}
+.notification-bell{font-size:19px;line-height:1}
+.notification-badge{position:absolute;top:-7px;right:-6px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(135deg,#ffd54f,#ff6d00);color:#261606;border:2px solid #111827;font-size:9px;font-weight:900}
+.notification-panel{position:absolute;z-index:60;right:0;top:calc(100% + 12px);width:min(360px,calc(100vw - 28px));max-height:min(470px,70vh);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(255,167,38,.3);border-radius:17px;background:rgba(12,19,32,.98);box-shadow:0 22px 65px rgba(0,0,0,.55);backdrop-filter:blur(22px)}
+.notification-panel.hidden{display:none}
+.notification-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;border-bottom:1px solid rgba(255,255,255,.08)}
+.notification-head>div{display:grid;gap:4px}.notification-head b{font:700 14px 'Space Grotesk';color:#fff}.notification-head small{font-size:10px;color:#9aabc0}
+.notification-head button,.notification-foot button{border:0;background:transparent;color:#ffd36b;font-size:10px;font-weight:700;cursor:pointer;padding:7px}
+.notification-list{overflow:auto;padding:5px 10px;min-height:80px}
+.notification-item{width:100%;display:flex;align-items:flex-start;gap:10px;text-align:left;padding:12px 7px;border:0;border-bottom:1px solid rgba(255,255,255,.06);background:transparent;color:#eaf1fa;cursor:pointer}
+.notification-item.unread{background:rgba(255,167,38,.06)}
+.notification-dot{width:8px;height:8px;flex-shrink:0;margin-top:5px;border-radius:50%;background:#91a4bb}.notification-dot.success{background:#62d69b}.notification-dot.warning{background:#ffae52}
+.notification-copy{min-width:0;display:grid;gap:4px}.notification-copy b{font-size:11px}.notification-copy small{font-size:10px;line-height:1.45;color:#aab8ca;overflow-wrap:anywhere}.notification-copy time{font-size:9px;color:#71849d}
+.notification-empty{padding:25px 14px;text-align:center;color:#92a2b7;font-size:11px;line-height:1.6}
+.notification-foot{display:flex;justify-content:flex-end;padding:5px 12px;border-top:1px solid rgba(255,255,255,.08)}
+@media(max-width:700px){.main header{gap:9px;min-height:58px;margin-bottom:17px;padding-bottom:12px}.header-brand{gap:6px}.header-brand .brand-mark{width:32px;height:32px;border-radius:10px;font-size:19px}.header-brand b{font-size:10px;letter-spacing:1px}.header-brand small{font-size:7px;letter-spacing:1.3px}.header-page-title>small{display:none}.header-page-title h2{font-size:15px}.notification-btn{padding:9px 10px}.notification-label{display:none}.notification-bell{font-size:20px}}
+@media(max-width:390px){.header-brand>div:last-child{display:none}.main header{gap:8px}.header-page-title h2{font-size:14px}}

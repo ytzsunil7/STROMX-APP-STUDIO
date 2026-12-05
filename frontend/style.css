@@ -258,3 +258,5 @@ body{background:radial-gradient(ellipse at 12% 0%,#173652 0,transparent 38%),rad
 .gemini-modal-actions{margin-top:14px}
 .gemini-status{min-height:18px;color:#9fd8ff;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:800px){.gemini-generate-btn{flex-basis:100%;min-height:42px}.gemini-modal-card{padding:22px 18px}}
+
+.gemini-cost-note{padding:11px 12px;border:1px solid #795c35;border-radius:9px;background:#332616;color:#f4d4a0;font-size:11px;line-height:1.55}

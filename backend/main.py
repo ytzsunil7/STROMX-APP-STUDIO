@@ -15,7 +15,10 @@ class ProjectCreate(BaseModel):
     name:str=Field(min_length=1,max_length=60)
     template:str="html-starter"
     language:str="html"
-class ProjectSettings(BaseModel):\n    is_private:bool|None=None\n    is_pinned:bool|None=None\nclass FileUpdate(BaseModel):
+class ProjectSettings(BaseModel):
+    is_private:bool|None=None
+    is_pinned:bool|None=None
+class FileUpdate(BaseModel):
     path:str=Field(min_length=1,max_length=240)
     content:str=Field(max_length=1_000_000)
 class BuildRequest(BaseModel): target:str="android"
@@ -113,7 +116,15 @@ def create_project(body:ProjectCreate,u=Depends(user_from_header)):
     if not p: raise HTTPException(502,"Project was not returned by Supabase")
     return p
 
-@app.patch("/api/projects/{pid}/settings")\ndef update_project_settings(pid:str,body:ProjectSettings,u=Depends(user_from_header)):\n    owned(u,pid)\n    changes=body.model_dump(exclude_none=True)\n    if not changes: raise HTTPException(400,"No project settings supplied")\n    result=call(db.update_project,u,pid,changes)\n    if not result: raise HTTPException(404,"Project not found")\n    return {"saved":True,"project":result}\n\n@app.delete("/api/projects/{pid}")
+@app.patch("/api/projects/{pid}/settings")\ndef update_project_settings(pid:str,body:ProjectSettings,u=Depends(user_from_header)):
+    owned(u,pid)
+    changes=body.model_dump(exclude_none=True)
+    if not changes: raise HTTPException(400,"No project settings supplied")
+    result=call(db.update_project,u,pid,changes)
+    if not result: raise HTTPException(404,"Project not found")
+    return {"saved":True,"project":result}
+
+@app.delete("/api/projects/{pid}")
 def delete_project(pid:str,u=Depends(user_from_header)):
     owned(u,pid)
     call(db.delete_project,u,pid)

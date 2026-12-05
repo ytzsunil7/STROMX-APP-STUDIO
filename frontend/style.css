@@ -313,3 +313,5 @@ body{background:radial-gradient(ellipse at 12% 0%,#173652 0,transparent 38%),rad
  .project-action-bar button{padding:7px 2px}
  .project-action-bar button b{font-size:9px}
 }
+
+.brand-mark img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}.header-brand .brand-mark img{width:100%;height:100%;object-fit:cover}

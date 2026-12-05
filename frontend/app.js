@@ -96,7 +96,7 @@ async function runCode(){
  const lang=languageForFile(currentFile),code=editor?editor.getValue():(files[currentFile]||"");
  const panel=$("#runOutputPanel"),out=$("#runOutput");panel.classList.remove("hidden");
  if(["html","css","vue","svelte","markdown","json","yaml","xml","svg"].includes(lang)){out.textContent="Opening "+lang.toUpperCase()+" preview…";preview();return}
- if(lang!=="javascript"){out.textContent="Preview is available for this file. To execute "+lang.toUpperCase()+", its compiler/runtime must be connected. Open Live Preview to inspect the source.";preview();return}
+  if(lang!=="javascript"){out.textContent="Compiling and running "+lang.toUpperCase()+" in the cloud…";try{const stdin=prompt("Optional program input (stdin):","")||"";const result=await api("/api/execute",{method:"POST",body:JSON.stringify({language:lang,code,stdin})});out.textContent=(result.output||"Program finished with no output.")+"\n\n["+result.language+" · "+(result.success?"Finished":"Completed with errors")+"]"}catch(e){out.textContent="Cloud run failed: "+e.message}return}
  out.textContent="Running JavaScript…";
  let worker,url,timer,finished=false;
  const cleanup=()=>{if(finished)return;finished=true;if(worker)worker.terminate();if(url)URL.revokeObjectURL(url);if(timer)clearTimeout(timer)};

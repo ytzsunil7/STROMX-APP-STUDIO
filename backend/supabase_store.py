@@ -43,6 +43,10 @@ def get_project(u,pid):
 def insert_project(u,p):
     rows=request("/rest/v1/projects",u["_token"],"POST",p,query={"select":"id,name,template,language,files,created_at,updated_at"},prefer="return=representation")
     return rows[0] if rows else None
+def delete_project(u,pid):
+    request("/rest/v1/projects",u["_token"],"DELETE",query={"id":"eq."+pid,"user_id":"eq."+u["id"]},prefer="return=minimal")
+    return True
+
 def update_project(u,pid,p):
     rows=request("/rest/v1/projects",u["_token"],"PATCH",p,query={"id":"eq."+pid,"user_id":"eq."+u["id"],"select":"id,name,template,language,files,created_at,updated_at"},prefer="return=representation")
     return rows[0] if rows else None

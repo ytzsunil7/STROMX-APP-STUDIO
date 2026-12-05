@@ -148,7 +148,10 @@ def create_project(body:ProjectCreate,u=Depends(user_from_header)):
         }
         if body.language in ("javascript","typescript"):
             ext="js" if body.language=="javascript" else "ts"
-            files.update({"src/app."+ext:"// Main application module\nexport function startApp(){ console.log('Application initialized'); }\n","src/config."+ext:"export const APP_NAME = "+json.dumps(body.name)+";\n","tests/smoke.test."+ext:"// Add application tests here\n","package.json":json.dumps({"name":slug,"version":"1.0.0","private":True,"scripts":{"start":"node index.js","test":"node --test"}},indent=2)+"\n"})
+            package_scripts={"start":"node index.js","test":"node --test"} if ext=="js" else {"start":"tsx index.ts","build":"tsc --noEmit","test":"node --import tsx --test"}
+            package_deps={} if ext=="js" else {"tsx":"^4.19.0","typescript":"^5.7.0"}
+            files.update({"src/app."+ext:"// Main application module\\nexport function startApp(){ console.log('Application initialized'); }\\n","src/config."+ext:"export const APP_NAME = "+json.dumps(body.name)+";\\n","tests/smoke.test."+ext:"// Add application tests here\\n","package.json":json.dumps({"name":slug,"version":"1.0.0","private":True,"scripts":package_scripts,"devDependencies":package_deps},indent=2)+"\\n"})
+            if ext=="ts": files["tsconfig.json"]=json.dumps({"compilerOptions":{"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","strict":True,"noEmit":True},"include":["**/*.ts"]},indent=2)+"\\n"
         elif body.language=="python":
             files.update({"app/__init__.py":"","app/config.py":"APP_NAME = "+repr(body.name)+"\nDEBUG = False\n","app/services/__init__.py":"","tests/test_smoke.py":"def test_app_name():\n    assert "+repr(body.name)+".strip()\n","requirements.txt":"# Add runtime dependencies here\n","pyproject.toml":"[project]\nname = "+json.dumps(slug)+"\nversion = \"1.0.0\"\nrequires-python = \">=3.10\"\n"})
         elif body.language=="java":

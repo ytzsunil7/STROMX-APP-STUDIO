@@ -65,10 +65,50 @@ def create_project(body:ProjectCreate,u=Depends(user_from_header)):
     language_files = {"javascript":["index.js","console.log('Hello from STROMX APP STUDIO!');\n"],"typescript":["index.ts","const message: string = 'Hello from STROMX APP STUDIO!';\nconsole.log(message);\n"],"python":["main.py","print('Hello from STROMX APP STUDIO!')\n"],"java":["Main.java","public class Main { public static void main(String[] args) { System.out.println(\"Hello from STROMX APP STUDIO!\"); } }\n"],"c":["main.c","#include <stdio.h>\nint main(void) { puts(\"Hello from STROMX APP STUDIO!\"); return 0; }\n"],"cpp":["main.cpp","#include <iostream>\nint main() { std::cout << \"Hello from STROMX APP STUDIO!\" << std::endl; return 0; }\n"],"csharp":["Program.cs","using System;\nclass Program { static void Main() { Console.WriteLine(\"Hello from STROMX APP STUDIO!\"); } }\n"],"go":["main.go","package main\nimport \"fmt\"\nfunc main() { fmt.Println(\"Hello from STROMX APP STUDIO!\") }\n"],"rust":["main.rs","fn main() { println!(\"Hello from STROMX APP STUDIO!\"); }\n"],"php":["index.php","<?php echo \"Hello from STROMX APP STUDIO!\";\n"],"ruby":["main.rb","puts 'Hello from STROMX APP STUDIO!'\n"],"kotlin":["Main.kt","fun main() { println(\"Hello from STROMX APP STUDIO!\") }\n"],"swift":["main.swift","print(\"Hello from STROMX APP STUDIO!\")\n"],"dart":["main.dart","void main() { print(\"Hello from STROMX APP STUDIO!\"); }\n"],"r":["main.r","print(\"Hello from STROMX APP STUDIO!\")\n"],"sql":["query.sql","SELECT 'Hello from STROMX APP STUDIO!' AS message;\n"],"json":["data.json","{\n  \"message\": \"Hello from STROMX APP STUDIO!\"\n}\n"],"yaml":["config.yml","app:\n  name: STROMX APP STUDIO\n"],"xml":["document.xml","<?xml version=\"1.0\"?>\n<app>STROMX APP STUDIO</app>\n"],"markdown":["README.md","# STROMX APP STUDIO\n\nYour project starts here.\n"],"shell":["main.sh","#!/usr/bin/env bash\necho 'Hello from STROMX APP STUDIO!'\n"],"powershell":["main.ps1","Write-Output 'Hello from STROMX APP STUDIO!'\n"],"lua":["main.lua","print('Hello from STROMX APP STUDIO!')\n"],"perl":["main.pl","print \"Hello from STROMX APP STUDIO!\\n\";\n"],"scala":["Main.scala","object Main extends App { println(\"Hello from STROMX APP STUDIO!\") }\n"],"groovy":["Main.groovy","println 'Hello from STROMX APP STUDIO!'\n"],"objective-c":["main.m","// Objective-C starter\n"],"fsharp":["Program.fs","printfn \"Hello from STROMX APP STUDIO!\"\n"],"vb":["Program.vb","Module Program\n Sub Main()\n  Console.WriteLine(\"Hello from STROMX APP STUDIO!\")\n End Sub\nEnd Module\n"],"clojure":["main.clj","(println \"Hello from STROMX APP STUDIO!\")\n"],"elixir":["main.ex","IO.puts(\"Hello from STROMX APP STUDIO!\")\n"],"erlang":["main.erl","-module(main).\n-export([start/0]).\nstart() -> io:format(\"Hello from STROMX APP STUDIO!~n\").\n"],"haskell":["Main.hs","main = putStrLn \"Hello from STROMX APP STUDIO!\"\n"],"ocaml":["main.ml","print_endline \"Hello from STROMX APP STUDIO!\"\n"],"julia":["main.jl","println(\"Hello from STROMX APP STUDIO!\")\n"],"matlab":["main.m","disp('Hello from STROMX APP STUDIO!')\n"],"dockerfile":["Dockerfile","FROM alpine:latest\nCMD [\"echo\", \"Hello from STROMX APP STUDIO!\"]\n"],"graphql":["schema.graphql","type Query {\n  hello: String!\n}\n"],"vue":["App.vue","<template><main><h1>Hello from STROMX APP STUDIO!</h1></main></template>\n"],"svelte":["App.svelte","<main><h1>Hello from STROMX APP STUDIO!</h1></main>\n"],"less":["style.less","@brand: #ff6d00;\nbody { color: @brand; }\n"],"scss":["style.scss","$brand: #ff6d00;\nbody { color: $brand; }\n"],"plaintext":["notes.txt","Start writing here.\n"]}
     if body.language not in (set(language_files) | {"html"}): raise HTTPException(400,"Unsupported language")
     if body.language == "html":
-        files={"index.html":HTML,"style.css":CSS,"app.js":"function sayHello(){document.getElementById('message').textContent='Your app is working!';}\n"}
+        files={
+          "index.html":HTML,
+          "assets/css/style.css":CSS,
+          "assets/js/app.js":"// Application entry point\nfunction initApp(){ console.log('STROMX app ready'); }\ndocument.addEventListener('DOMContentLoaded',initApp);\n",
+          "README.md":"# "+body.name+"\n\nResponsive web application created with STROMX APP STUDIO.\n",
+          ".gitignore":"node_modules/\ndist/\n.env\n.DS_Store\n"
+        }
     else:
         starter_path, starter_content = language_files[body.language]
-        files={starter_path:starter_content}
+        slug=body.name.lower().replace(" ","-")
+        files={
+          starter_path:starter_content,
+          "README.md":"# "+body.name+"\n\nProfessional project scaffold created with STROMX APP STUDIO.\n\nAdd your application modules, tests and configuration in the folders provided.\n",
+          ".gitignore":"build/\ndist/\nbin/\nobj/\n__pycache__/\n*.pyc\n.env\n.venv/\nnode_modules/\n"
+        }
+        if body.language in ("javascript","typescript"):
+            ext="js" if body.language=="javascript" else "ts"
+            files.update({"src/app."+ext:"// Main application module\nexport function startApp(){ console.log('Application initialized'); }\n","src/config."+ext:"export const APP_NAME = "+json.dumps(body.name)+";\n","tests/smoke.test."+ext:"// Add application tests here\n","package.json":json.dumps({"name":slug,"version":"1.0.0","private":True,"scripts":{"start":"node index.js","test":"node --test"}},indent=2)+"\n"})
+        elif body.language=="python":
+            files.update({"app/__init__.py":"","app/config.py":"APP_NAME = "+repr(body.name)+"\nDEBUG = False\n","app/services/__init__.py":"","tests/test_smoke.py":"def test_app_name():\n    assert "+repr(body.name)+".strip()\n","requirements.txt":"# Add runtime dependencies here\n","pyproject.toml":"[project]\nname = "+json.dumps(slug)+"\nversion = \"1.0.0\"\nrequires-python = \">=3.10\"\n"})
+        elif body.language=="java":
+            files.update({"src/main/java/AppConfig.java":"final class AppConfig { static final String APP_NAME = "+json.dumps(body.name)+"; private AppConfig() {} }\n","src/test/README.md":"Add unit tests here.\n","pom.xml":"<project xmlns=\"http://maven.apache.org/POM/4.0.0\"><modelVersion>4.0.0</modelVersion><groupId>app.stromx</groupId><artifactId>application</artifactId><version>1.0.0</version></project>\n"})
+        elif body.language=="go":
+            files.update({"internal/config/config.go":"package config\n\nconst AppName = "+json.dumps(body.name)+"\n","go.mod":"module example.com/"+slug+"\n\ngo 1.22\n"})
+        elif body.language=="rust":
+            files.update({"src/lib.rs":"pub const APP_NAME: &str = "+json.dumps(body.name)+";\n#[cfg(test)] mod tests { #[test] fn app_name_is_set(){ assert!(!super::APP_NAME.is_empty()); } }\n","Cargo.toml":"[package]\nname = "+json.dumps(slug)+"\nversion = \"0.1.0\"\nedition = \"2021\"\n"})
+        elif body.language=="php":
+            files.update({"src/Config.php":"<?php\nnamespace App;\nfinal class Config { public const APP_NAME = "+json.dumps(body.name)+"; }\n","composer.json":json.dumps({"name":"app/"+slug,"description":"Application scaffold","type":"project","autoload":{"psr-4":{"App\\":"src/"}}},indent=2)+"\n"})
+        elif body.language=="kotlin":
+            files.update({"src/main/kotlin/AppConfig.kt":"object AppConfig { const val APP_NAME = "+json.dumps(body.name)+" }\n","settings.gradle.kts":"rootProject.name = "+json.dumps(slug)+"\n","build.gradle.kts":"plugins { kotlin(\"jvm\") version \"2.0.0\" }\nrepositories { mavenCentral() }\n"})
+        elif body.language=="csharp":
+            files.update({"AppConfig.cs":"internal static class AppConfig { internal const string AppName = "+json.dumps(body.name)+"; }\n","app.csproj":"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup></Project>\n"})
+        elif body.language=="dart":
+            files.update({"lib/config.dart":"const appName = "+json.dumps(body.name)+";\n","test/smoke_test.dart":"void main() { assert("+json.dumps(body.name)+".isNotEmpty); }\n","pubspec.yaml":"name: "+slug.replace("-","_")+"\nversion: 1.0.0\nenvironment:\n  sdk: '>=3.0.0 <4.0.0'\n"})
+        elif body.language=="ruby":
+            files.update({"lib/config.rb":"module AppConfig\n  APP_NAME = "+json.dumps(body.name)+"\nend\n","Gemfile":"source 'https://rubygems.org'\n"})
+        elif body.language in ("c","cpp"):
+            files.update({"include/app_config.h":"#pragma once\n#define APP_NAME "+json.dumps(body.name)+"\n","tests/README.md":"Place unit tests here.\n","CMakeLists.txt":"cmake_minimum_required(VERSION 3.16)\nproject(stromx_app)\nadd_executable(stromx_app "+starter_path+")\n"})
+        elif body.language=="swift":
+            files.update({"Sources/AppConfig.swift":"enum AppConfig { static let appName = "+json.dumps(body.name)+" }\n","Package.swift":"// swift-tools-version: 5.9\nimport PackageDescription\nlet package = Package(name: "+json.dumps(slug.replace("-",""))+", targets: [.executableTarget(name: "+json.dumps(slug.replace("-",""))+")])\n"})
+        elif body.language in ("vue","svelte"):
+            files.update({"src/components/README.md":"Place reusable UI components here.\n","src/services/README.md":"Place API and business logic modules here.\n","tests/README.md":"Add component and integration tests here.\n","package.json":json.dumps({"name":slug,"version":"1.0.0","private":True,"scripts":{"dev":"vite","build":"vite build","test":"vitest"}},indent=2)+"\n"})
+        else:
+            files.update({"src/README.md":"Place application modules in this folder.\n","tests/README.md":"Add automated tests here.\n","config/README.md":"Keep non-secret app configuration here. Never commit secrets.\n"})
     p=call(db.insert_project,u,{"user_id":u["id"],"name":body.name,"template":body.template,"language":body.language,"files":files})
     if not p: raise HTTPException(502,"Project was not returned by Supabase")
     return p

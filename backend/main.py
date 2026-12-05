@@ -100,8 +100,8 @@ def _safe_generated_path(raw):
 def _gemini_generate(idea, language, project_name, existing_files):
     key=os.getenv("GEMINI_API_KEY")
     if not key: raise HTTPException(503,"Gemini is not configured yet. Add GEMINI_API_KEY in Render Environment.")
-    model=os.getenv("GEMINI_MODEL","gemini-4-carbon")
-    context=json.dumps(existing_files,ensure_ascii=False)[:65000]
+    model=os.getenv("GEMINI_MODEL","gemini-3.8-flash")
+    context=json.dumps(existing_files,ensure_ascii=False)[:16000]
     prompt=(
       "You are the senior full-stack app builder inside STROMX APP STUDIO. "
       "Build a complete, coherent, working project from the user's idea. "
@@ -116,7 +116,7 @@ def _gemini_generate(idea, language, project_name, existing_files):
       "\\nExisting project files (may be starter files): "+context
     )
     payload={"contents":[{"role":"user","parts":[{"text":prompt}]}],
-             "generationConfig":{"responseMimeType":"application/json","temperature":0.2,"maxOutputTokens":16000}}
+             "generationConfig":{"responseMimeType":"application/json","temperature":0.2,"maxOutputTokens":8192}}
     url="https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent"
     req=urllib.request.Request(url,data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type":"application/json","x-goog-api-key":key,"User-Agent":"STROMX-App-Studio"},method="POST")
@@ -125,7 +125,7 @@ def _gemini_generate(idea, language, project_name, existing_files):
     except urllib.error.HTTPError as e:
         detail=e.read().decode("utf-8","ignore")[:500]
         if e.code in (400,401,403,404): raise HTTPException(502,"Gemini API rejected the request. Check the API key, model and API access.") from None
-        if e.code==429: raise HTTPException(429,"Gemini rate limit reached. Please wait and try again.") from None
+        if e.code==429: raise HTTPException(429,"Gemini free-tier API limit reached. Wait for the quota window to reset, then try once. Check your current limits in Google AI Studio.") from None
         raise HTTPException(502,"Gemini generation failed (HTTP "+str(e.code)+").") from None
     except (urllib.error.URLError,TimeoutError):
         raise HTTPException(504,"Gemini did not respond in time. Please try again.") from None

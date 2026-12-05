@@ -285,7 +285,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#173652 0,transparent 38%),rad
 .project-sidebar-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;min-width:0}
 .project-sidebar-head>span{min-width:0;white-space:nowrap}
 .project-sidebar-head>#sidebarNewProject{flex:0 0 30px}
-.project-selection-toolbar{display:none;grid-template-columns:1fr 1fr;gap:8px;margin:8px 2px 10px;padding:8px;border:1px solid rgba(255,213,79,.22);border-radius:11px;background:rgba(255,167,38,.055)}
+.project-selection-toolbar{display:grid;grid-template-columns:1fr;gap:8px;margin:8px 2px 10px;padding:8px;border:1px solid rgba(255,213,79,.22);border-radius:11px;background:rgba(255,167,38,.055)}
 .project-selection-toolbar.active{display:grid}
 .project-selection-toolbar button{min-width:0;min-height:38px;padding:8px 6px;border:1px solid rgba(255,213,79,.35);border-radius:8px;background:rgba(255,167,38,.10);color:#ffdf83;font-size:11px;font-weight:800;white-space:nowrap}
 .project-selection-toolbar .project-select-all-btn{background:linear-gradient(120deg,rgba(255,213,79,.18),rgba(255,109,0,.15));border-color:rgba(255,167,38,.55)}

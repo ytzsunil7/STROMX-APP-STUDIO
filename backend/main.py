@@ -24,6 +24,10 @@ class FileUpdate(BaseModel):
 class BuildRequest(BaseModel): target:str="android"
 class AIGenerateRequest(BaseModel):
     idea:str=Field(min_length=10,max_length=4000)
+class ExecuteRequest(BaseModel):
+    language:str=Field(min_length=1,max_length=32)
+    code:str=Field(min_length=1,max_length=60000)
+    stdin:str=Field(default="",max_length=10000)
 
 TEMPLATES=[
  {"id":"html-starter","name":"HTML App Starter","description":"Responsive HTML, CSS and JavaScript app","language":"html"},
@@ -55,6 +59,65 @@ def config():
     except NotConfigured: return {"configured":False}
 @app.get("/api/health")
 def health(): return {"status":"ok","name":"STROMX APP STUDIO","version":"0.3.0"}
+
+# Sandboxed cloud execution through Wandbox. Never execute submitted code on this web server.
+WANDBOX_LANGUAGES={
+ "python":"Python","java":"Java","c":"C","cpp":"C++","go":"Go","rust":"Rust",
+ "php":"PHP","ruby":"Ruby","kotlin":"Kotlin","swift":"Swift","dart":"Dart",
+ "r":"R","shell":"Bash","powershell":"PowerShell","lua":"Lua","perl":"Perl",
+ "scala":"Scala","groovy":"Groovy","objective-c":"Objective-C","fsharp":"F#",
+ "vb":"Visual Basic .NET","clojure":"Clojure","haskell":"Haskell","ocaml":"OCaml",
+ "julia":"Julia","typescript":"TypeScript"
+}
+_wandbox_compilers=None
+_wandbox_compilers_at=0
+_wandbox_runs={}
+def _wandbox_compiler_list():
+    global _wandbox_compilers,_wandbox_compilers_at
+    import time
+    if _wandbox_compilers is not None and time.time()-_wandbox_compilers_at<900:
+        return _wandbox_compilers
+    req=urllib.request.Request("https://wandbox.org/api/list.json",headers={"User-Agent":"STROMX-App-Studio"})
+    try:
+        with urllib.request.urlopen(req,timeout=12) as response: data=json.loads(response.read().decode("utf-8"))
+        if not isinstance(data,list): raise ValueError("Invalid compiler list")
+        _wandbox_compilers=data
+        _wandbox_compilers_at=time.time()
+        return data
+    except Exception:
+        if _wandbox_compilers is not None: return _wandbox_compilers
+        raise HTTPException(503,"Cloud compiler is temporarily unavailable. Please try again later.")
+@app.get("/api/compiler/languages")
+def compiler_languages(u=Depends(user_from_header)):
+    available={str(x.get("language","")).strip().lower() for x in _wandbox_compiler_list()}
+    return {"languages":[key for key,label in WANDBOX_LANGUAGES.items() if label.lower() in available]}
+@app.post("/api/execute")
+def execute_code(body:ExecuteRequest,u=Depends(user_from_header)):
+    import time
+    key=str(u["id"]); now=time.time()
+    recent=[t for t in _wandbox_runs.get(key,[]) if now-t<60]
+    if len(recent)>=6: raise HTTPException(429,"Run limit reached. Please wait a minute before running more code.")
+    recent.append(now); _wandbox_runs[key]=recent
+    wanted=WANDBOX_LANGUAGES.get(body.language.lower())
+    if not wanted: raise HTTPException(400,"This language is not connected to the cloud compiler yet.")
+    compilers=_wandbox_compiler_list()
+    matches=[x for x in compilers if str(x.get("language","")).strip().lower()==wanted.lower()]
+    if not matches: raise HTTPException(400,"Wandbox currently has no compiler for "+wanted+". You can still edit and export this project.")
+    compiler=next((x for x in matches if "head" not in str(x.get("name","")).lower()),matches[0])
+    payload={"compiler":compiler["name"],"code":body.code,"stdin":body.stdin,"save":False}
+    req=urllib.request.Request("https://wandbox.org/api/compile.json",data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type":"application/json","User-Agent":"STROMX-App-Studio"},method="POST")
+    try:
+        with urllib.request.urlopen(req,timeout=25) as response: result=json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise HTTPException(502,"Cloud compiler returned HTTP "+str(e.code)+". Please try again.") from None
+    except (urllib.error.URLError,TimeoutError):
+        raise HTTPException(504,"Cloud compiler timed out. Please try again.") from None
+    output="".join([str(result.get("compiler_message") or ""),str(result.get("compiler_output") or ""),
+                    str(result.get("program_message") or ""),str(result.get("program_output") or "")])
+    if not output: output="Program finished with no output."
+    return {"language":wanted,"compiler":compiler.get("name"),"status":result.get("status"),
+            "success":str(result.get("status","0")) in ("0",""),"output":output[:20000]}
 @app.get("/api/templates")
 def templates(): return TEMPLATES
 @app.get("/api/me")

@@ -224,3 +224,15 @@ body{background:radial-gradient(ellipse at 12% 0%,#173652 0,transparent 38%),rad
 .notification-foot{display:flex;justify-content:flex-end;padding:5px 12px;border-top:1px solid rgba(255,255,255,.08)}
 @media(max-width:700px){.main header{gap:9px;min-height:58px;margin-bottom:17px;padding-bottom:12px}.header-brand{gap:6px}.header-brand .brand-mark{width:32px;height:32px;border-radius:10px;font-size:19px}.header-brand b{font-size:10px;letter-spacing:1px}.header-brand small{font-size:7px;letter-spacing:1.3px}.header-page-title>small{display:none}.header-page-title h2{font-size:15px}.notification-btn{padding:9px 10px}.notification-label{display:none}.notification-bell{font-size:20px}}
 @media(max-width:390px){.header-brand>div:last-child{display:none}.main header{gap:8px}.header-page-title h2{font-size:14px}}
+
+/* Mobile performance profile: reduce expensive blur and fixed-background painting */
+@media(max-width:700px){
+ body{background-attachment:scroll!important}
+ .glass-card,.welcome,.stats div,.template-card,.project-item,.modal-card,
+ .bottom-nav,.notification-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .glass-card,.welcome,.stats div,.template-card,.project-item,.modal-card{
+  box-shadow:0 8px 22px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035)
+ }
+ .bottom-nav{box-shadow:0 6px 20px rgba(0,0,0,.4)}
+ .damage-particle{display:none!important;animation:none!important}
+}

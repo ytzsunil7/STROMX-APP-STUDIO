@@ -116,7 +116,8 @@ def create_project(body:ProjectCreate,u=Depends(user_from_header)):
     if not p: raise HTTPException(502,"Project was not returned by Supabase")
     return p
 
-@app.patch("/api/projects/{pid}/settings")\ndef update_project_settings(pid:str,body:ProjectSettings,u=Depends(user_from_header)):
+@app.patch("/api/projects/{pid}/settings")
+def update_project_settings(pid:str,body:ProjectSettings,u=Depends(user_from_header)):
     owned(u,pid)
     changes=body.model_dump(exclude_none=True)
     if not changes: raise HTTPException(400,"No project settings supplied")

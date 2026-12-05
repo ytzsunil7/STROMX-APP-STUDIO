@@ -31,7 +31,9 @@ function openModal(){$("#createModal").classList.remove("hidden");selectedTempla
 async function createProject(){const name=$("#projectName").value.trim();if(!name)return alert("Enter a project name");showCinematicLoading("CREATING WORKSPACE","Setting up your new project...");try{const p=await api("/api/projects",{method:"POST",body:JSON.stringify({name,template:selectedTemplate,language:templates.find(t=>t.id===selectedTemplate)?.language||"html"})});$("#createModal").classList.add("hidden");pushNotification("Project created",name+" is ready in your workspace.","success");await loadProjects();await openProject(p.id)}catch(e){alert(e.message)}finally{hideCinematicLoading()}}
 async function openProject(id){const d=await api("/api/projects/"+id);currentProject=d.project;files={};d.files.forEach(f=>files[f.path]=f.content);try{stromxAppConfig={...STROMX_CONFIG_DEFAULTS,...JSON.parse(files[".stromx-config.json"]||"{}")}}catch(e){stromxAppConfig={...STROMX_CONFIG_DEFAULTS}}currentFile=Object.keys(files).find(k=>k!==".stromx-config.json")||"index.html";$("#editorProjectName").textContent=currentProject.name;showPage("editor");setEditorTab("code");renderFiles();loadEditor()}
 function renderFiles(){$("#fileList").innerHTML=Object.keys(files).filter(f=>f!==".stromx-config.json").map(f=>'<button class="file-entry '+(f===currentFile?"selected":"")+'" data-file="'+esc(f)+'">'+esc(f)+'</button>').join("");$("#currentFile").textContent=currentFile||""}
-function loadEditor(){const lang=({html:"html",css:"css",js:"javascript",py:"python",json:"json",md:"markdown"})[currentFile.split(".").pop()]||"plaintext";if(!window.require){$("#editor").textContent="Editor CDN unavailable.";return}require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});require(["vs/editor/editor.main"],()=>{if(!editor){editor=monaco.editor.create($("#editor"),{value:files[currentFile]||"",language:lang,theme:"vs-dark",automaticLayout:true,minimap:{enabled:false},fontSize:13});editor.onDidChangeModelContent(()=>{files[currentFile]=editor.getValue();toast("Unsaved changes")})}else editor.setModel(monaco.editor.createModel(files[currentFile]||"",lang))})}
+let monacoLoadPromise=null;
+function ensureMonaco(){if(window.monaco&&window.require)return Promise.resolve();if(monacoLoadPromise)return monacoLoadPromise;monacoLoadPromise=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";script.async=true;script.onload=()=>{if(!window.require){reject(new Error("Editor loader unavailable"));return}window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>resolve(),reject)};script.onerror=()=>reject(new Error("Editor CDN unavailable. Check your internet connection."));document.head.appendChild(script)}).catch(e=>{monacoLoadPromise=null;throw e});return monacoLoadPromise}
+async function loadEditor(){const lang=({html:"html",css:"css",js:"javascript",py:"python",json:"json",md:"markdown"})[currentFile.split(".").pop()]||"plaintext";const host=$("#editor");host.textContent="Loading code editor…";try{await ensureMonaco();if(!editor){host.textContent="";editor=monaco.editor.create(host,{value:files[currentFile]||"",language:lang,theme:"vs-dark",automaticLayout:true,minimap:{enabled:false},fontSize:13,scrollBeyondLastLine:false,renderWhitespace:"none",smoothScrolling:false});editor.onDidChangeModelContent(()=>{files[currentFile]=editor.getValue();toast("Unsaved changes")})}else{editor.setValue(files[currentFile]||"");monaco.editor.setModelLanguage(editor.getModel(),lang);editor.layout()}}catch(e){host.textContent=e.message;toast("Editor could not load")}}
 async function saveFile(silent=false){if(!currentProject||!currentFile)return;if(!silent)showCinematicLoading("SAVING PROJECT","Syncing your code securely to the cloud...");try{await api("/api/projects/"+currentProject.id+"/file",{method:"PUT",body:JSON.stringify({path:currentFile,content:editor?editor.getValue():files[currentFile]})});toast("Saved to cloud");if(!silent)pushNotification("Project saved",(currentProject?.name||"Your project")+" · "+currentFile+" saved to cloud.","success")}catch(e){alert(e.message)}finally{if(!silent)hideCinematicLoading()}}
 let exportObjectUrl=null;
 async function exportProject(){if(!currentProject){alert("Open a project first.");return}const b=$("#exportBtn");b.disabled=true;showCinematicLoading("PACKAGING PROJECT","Preparing your downloadable ZIP...");try{const session=(await sb.auth.getSession()).data.session;if(!session)throw new Error("Please sign in again.");if(currentFile){const content=editor?editor.getValue():files[currentFile];await api("/api/projects/"+currentProject.id+"/file",{method:"PUT",body:JSON.stringify({path:currentFile,content})});files[currentFile]=content;}const r=await fetch("/api/projects/"+currentProject.id+"/export",{headers:{Authorization:"Bearer "+session.access_token}});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.detail||("Export failed ("+r.status+")."));}const blob=await r.blob();if(!blob.size)throw new Error("ZIP file is empty. Please try again.");if(exportObjectUrl)URL.revokeObjectURL(exportObjectUrl);exportObjectUrl=URL.createObjectURL(blob);let a=$("#exportDownloadLink");if(!a){a=document.createElement("a");a.id="exportDownloadLink";a.className="export-download-link";$("#exportBtn").parentElement.appendChild(a)}a.href=exportObjectUrl;a.download="stromx-"+currentProject.id+".zip";a.textContent="Tap here to download ZIP";a.style.display="inline-block";toast("ZIP ready — tap the download link");}catch(e){alert("ZIP Export: "+e.message)}finally{b.disabled=false;hideCinematicLoading()}}
@@ -58,35 +60,7 @@ document.addEventListener("click",event=>{
 });
 
 
-// Minecraft-inspired Damage Indicator particles on interactive UI taps/clicks
-(function(){
- const layer=document.createElement("div");
- layer.id="damageParticleLayer";
- layer.setAttribute("aria-hidden","true");
- document.body.appendChild(layer);
- document.addEventListener("pointerdown",event=>{
-  if(event.button!==undefined&&event.button!==0)return;
-  const target=event.target.closest('button,a,input,select,textarea,[role="button"],.template-card,.project-item,.file-entry,[data-page],[data-editor-tab]');
-  if(!target||target.disabled||target.closest("#cinematicLoader"))return;
-  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const x=event.clientX,y=event.clientY;
-  const palette=["#ff5548","#ff7655","#ff9a45","#ffc15b","#e94343"];
-  for(let i=0;i<9;i++){
-   const p=document.createElement("i");
-   const angle=(Math.PI*2*i/9)+(Math.random()-.5)*.35;
-   const distance=18+Math.random()*23;
-   p.className="damage-particle";
-   p.style.left=x+"px";p.style.top=y+"px";
-   p.style.setProperty("--dx",(Math.cos(angle)*distance)+"px");
-   p.style.setProperty("--dy",(Math.sin(angle)*distance)+"px");
-   p.style.setProperty("--size",(3+Math.random()*4)+"px");
-   p.style.setProperty("--particle-color",palette[i%palette.length]);
-   layer.appendChild(p);
-   p.addEventListener("animationend",()=>p.remove(),{once:true});
-  }
- },{passive:true});
-})();
-
+/* Performance: omit decorative tap particles to keep mobile interactions responsive. */
 
 /* STROMX App Configuration Center */
 const STROMX_CONFIG_DEFAULTS={appName:"",packageName:"com.stromx.myapp",versionName:"1.0.0",versionCode:1,orientation:"portrait",theme:"system",primaryColor:"#FFD54F",accentColor:"#FF6D00",backgroundColor:"#080E19",systemBarColor:"#080E19",splashColor:"#080E19",splashDuration:1000,permissions:["INTERNET"],adsEnabled:false,admobAppId:"",bannerAdId:"",interstitialAdId:"",rewardedAdId:"",buildFormat:"apk",minSdk:"23",targetSdk:"35",buildMode:"debug",cleartextTraffic:false,backupEnabled:true,privacyUrl:"",appIconData:""};

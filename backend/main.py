@@ -100,7 +100,7 @@ def _safe_generated_path(raw):
 def _gemini_generate(idea, language, project_name, existing_files):
     key=os.getenv("GEMINI_API_KEY")
     if not key: raise HTTPException(503,"Gemini is not configured yet. Add GEMINI_API_KEY in Render Environment.")
-    model=os.getenv("GEMINI_MODEL","gemini-2.5-flash")
+    model=os.getenv("GEMINI_MODEL","gemini-4-carbon")
     context=json.dumps(existing_files,ensure_ascii=False)[:65000]
     prompt=(
       "You are the senior full-stack app builder inside STROMX APP STUDIO. "

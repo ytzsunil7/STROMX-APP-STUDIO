@@ -33,8 +33,35 @@ async function loadBase(){await loadProjects()}
 async function loadProjects(){projects=await api("/api/projects");$("#projectCount").textContent=projects.length;renderProfile()}
 function openModal(){$("#createModal").classList.remove("hidden");if($("#projectLanguage"))$("#projectLanguage").value="html";selectedTemplate="html-starter"}
 async function createProject(){const name=$("#projectName").value.trim();if(!name)return alert("Enter a project name");showCinematicLoading("CREATING WORKSPACE","Setting up your new project...");try{const p=await api("/api/projects",{method:"POST",body:JSON.stringify({name,template:selectedTemplate,language:document.querySelector("#projectLanguage")?.value||"html"})});$("#createModal").classList.add("hidden");pushNotification("Project created",name+" is ready in your workspace.","success");await loadProjects();await openProject(p.id)}catch(e){alert(e.message)}finally{hideCinematicLoading()}}
-async function openProject(id){const d=await api("/api/projects/"+id);currentProject=d.project;files={};d.files.forEach(f=>files[f.path]=f.content);try{stromxAppConfig={...STROMX_CONFIG_DEFAULTS,...JSON.parse(files[".stromx-config.json"]||"{}")}}catch(e){stromxAppConfig={...STROMX_CONFIG_DEFAULTS}}currentFile=Object.keys(files).find(k=>k!==".stromx-config.json")||"index.html";$("#editorProjectName").textContent=currentProject.name;showPage("editor");setEditorTab("code");renderFiles();loadEditor()}
-function renderFiles(){$("#fileList").innerHTML=Object.keys(files).filter(f=>f!==".stromx-config.json").map(f=>'<button class="file-entry '+(f===currentFile?"selected":"")+'" data-file="'+esc(f)+'">'+esc(f)+'</button>').join("");$("#currentFile").textContent=currentFile||""}
+async function openProject(id){const d=await api("/api/projects/"+id);currentProject=d.project;files={};d.files.forEach(f=>files[f.path]=f.content);try{stromxAppConfig={...STROMX_CONFIG_DEFAULTS,...JSON.parse(files[".stromx-config.json"]||"{}")}}catch(e){stromxAppConfig={...STROMX_CONFIG_DEFAULTS}}currentFile=Object.keys(files).find(k=>!k.startsWith(".stromx-"))||"index.html";$("#editorProjectName").textContent=currentProject.name;renderProjectVersion();showPage("editor");setEditorTab("code");renderFiles();loadEditor()}
+function renderFiles(){$("#fileList").innerHTML=Object.keys(files).filter(f=>!f.startsWith(".stromx-")).map(f=>'<button class="file-entry '+(f===currentFile?"selected":"")+'" data-file="'+esc(f)+'">'+esc(f)+'</button>').join("");$("#currentFile").textContent=currentFile||""}
+function renderProjectVersion(){let meta={};try{meta=JSON.parse(files[".stromx-project.json"]||"{}")}catch(e){}const version=meta.version||"1.0.0";const tag=$("#projectVersionTag");if(tag)tag.textContent="v"+version}
+function openGeminiModal(){if(!currentProject){alert("Open a project first.");return}$("#geminiIdea").value="";$("#geminiStatus").textContent="";$("#geminiModal").classList.remove("hidden")}
+async function generateWithGemini(){
+ const idea=$("#geminiIdea").value.trim(),button=$("#startGeminiGenerate"),status=$("#geminiStatus");
+ if(idea.length<10){status.textContent="Please describe your app idea in at least 10 characters.";return}
+ if(!currentProject){status.textContent="Open a project first.";return}
+ button.disabled=true;status.textContent="Saving your latest edits…";showCinematicLoading("GEMINI IS BUILDING","Planning your app and generating connected files…");
+ try{
+  if(currentFile){const latest=editor?editor.getValue():(files[currentFile]||"");files[currentFile]=latest;await api("/api/projects/"+currentProject.id+"/file",{method:"PUT",body:JSON.stringify({path:currentFile,content:latest})})}
+  status.textContent="Gemini is generating your project files…";
+  const result=await api("/api/projects/"+currentProject.id+"/generate",{method:"POST",body:JSON.stringify({idea})});
+  const d=await api("/api/projects/"+currentProject.id);
+  currentProject=d.project;files={};d.files.forEach(f=>files[f.path]=f.content);
+  try{stromxAppConfig={...STROMX_CONFIG_DEFAULTS,...JSON.parse(files[".stromx-config.json"]||"{}")}}catch(e){stromxAppConfig={...STROMX_CONFIG_DEFAULTS}}
+  const visible=Object.keys(files).filter(x=>!x.startsWith(".stromx-"));
+  currentFile=visible.includes("index.html")?"index.html":(visible[0]||"README.md");
+  renderFiles();renderProjectVersion();await loadEditor();
+  $("#geminiModal").classList.add("hidden");
+  pushNotification("AI project generated",currentProject.name+" · v"+result.version+" · "+result.fileCount+" files created.","success");
+  toast("Gemini generated v"+result.version);
+ }catch(e){status.textContent=e.message;alert("Gemini generation: "+e.message)}
+ finally{button.disabled=false;hideCinematicLoading()}
+}
+$("#geminiGenerateBtn").addEventListener("click",openGeminiModal);
+$("#closeGeminiModal").addEventListener("click",()=>$("#geminiModal").classList.add("hidden"));
+$("#geminiModal").addEventListener("click",e=>{if(e.target.id==="geminiModal")e.currentTarget.classList.add("hidden")});
+$("#startGeminiGenerate").addEventListener("click",generateWithGemini);
 let monacoLoadPromise=null;
 function ensureMonaco(){if(window.monaco&&window.require)return Promise.resolve();if(monacoLoadPromise)return monacoLoadPromise;monacoLoadPromise=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js";script.async=true;script.onload=()=>{if(!window.require){reject(new Error("Editor loader unavailable"));return}window.require.config({paths:{vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"}});window.require(["vs/editor/editor.main"],()=>resolve(),reject)};script.onerror=()=>reject(new Error("Editor CDN unavailable. Check your internet connection."));document.head.appendChild(script)}).catch(e=>{monacoLoadPromise=null;throw e});return monacoLoadPromise}
 async function loadEditor(){const lang=languageForFile(currentFile);const host=$("#editor");host.textContent="Loading code editor…";try{await ensureMonaco();if(!editor){host.textContent="";editor=monaco.editor.create(host,{value:files[currentFile]||"",language:lang,theme:"vs-dark",automaticLayout:true,minimap:{enabled:false},fontSize:13,scrollBeyondLastLine:false,renderWhitespace:"none",smoothScrolling:false});editor.onDidChangeModelContent(()=>{files[currentFile]=editor.getValue();toast("Unsaved changes")})}else{editor.setValue(files[currentFile]||"");monaco.editor.setModelLanguage(editor.getModel(),lang);editor.layout()}}catch(e){host.textContent=e.message;toast("Editor could not load")}}

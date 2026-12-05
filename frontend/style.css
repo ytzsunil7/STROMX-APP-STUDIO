@@ -128,21 +128,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#173652 0,transparent 38%),rad
 .preview-head button,.modal-card input,.auth-modal input,.auth-modal select{
  border-color:rgba(255,167,38,.25);
 }
-.cinematic-loader{
- background:radial-gradient(ellipse at 50% 42%,#49301a 0%,#171421 42%,#030711 100%);
-}
-.cinematic-loader:before,.cinematic-loader:after{
- border-color:rgba(255,167,38,.12);
-}
-.loader-core{
- box-shadow:0 0 35px rgba(255,109,0,.45),0 0 100px rgba(255,167,38,.22);
-}
-.loader-orbit{border-color:rgba(255,213,79,.55);border-top-color:#FF6D00;border-right-color:transparent}
-.orbit-two{border-color:rgba(255,109,0,.35);border-bottom-color:#FFD54F;border-left-color:transparent}
-.loader-scan{border-top-color:#FFD54F;filter:drop-shadow(0 0 8px rgba(255,109,0,.7))}
-.loader-title{text-shadow:0 0 20px rgba(255,109,0,.35)}
-.loader-track{box-shadow:0 0 18px rgba(255,109,0,.2)}
-.loader-track i,.build-progress i{
+.build-progress i{
  background:linear-gradient(90deg,transparent,#FFD54F,#FF6D00);
 }
 .build-status-icon{background:rgba(255,167,38,.14)}

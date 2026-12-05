@@ -113,6 +113,12 @@ def create_project(body:ProjectCreate,u=Depends(user_from_header)):
     if not p: raise HTTPException(502,"Project was not returned by Supabase")
     return p
 
+@app.delete("/api/projects/{pid}")
+def delete_project(pid:str,u=Depends(user_from_header)):
+    owned(u,pid)
+    call(db.delete_project,u,pid)
+    return {"deleted":True,"id":pid}
+
 @app.get("/api/projects/{pid}")
 def get_project(pid:str,u=Depends(user_from_header)):
     p=owned(u,pid)

@@ -236,3 +236,5 @@ body{background:radial-gradient(ellipse at 12% 0%,#173652 0,transparent 38%),rad
  .bottom-nav{box-shadow:0 6px 20px rgba(0,0,0,.4)}
  .damage-particle{display:none!important;animation:none!important}
 }
+
+.language-select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#091321;color:#fff;font:inherit;margin-top:7px}.language-hint{font-size:11px;line-height:1.5;color:var(--muted);margin:7px 0 15px}

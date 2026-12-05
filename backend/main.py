@@ -105,7 +105,7 @@ def _gemini_generate(idea, language, project_name, existing_files):
     prompt=(
       "You are the senior full-stack app builder inside STROMX APP STUDIO. "
       "Build a complete, coherent, working project from the user's idea. "
-      "Return ONLY JSON matching {\\"summary\\":string,\\"files\\":[{\\"path\\":string,\\"content\\":string}]}. "
+      'Return ONLY JSON matching {"summary": string, "files": [{"path": string, "content": string}]}. '
       "Create separate maintainable files, connect imports/references correctly, include all essential functions, "
       "responsive UI where applicable, useful empty/error states, and a README.md. "
       "For html language, include index.html, style.css, and app.js; use vanilla HTML/CSS/JS and ensure local references work. "

@@ -65,6 +65,12 @@ class StromxApi {
   Future<Map<String, dynamic>> generate(String id, String idea) async =>
       Map<String, dynamic>.from(await _request('POST', '/api/projects/$id/generate', body: {'idea': idea}, timeout: const Duration(seconds: 170)));
 
+  Future<Set<String>> compilerLanguages() async {
+    final data = await _request('GET', '/api/compiler/languages');
+    final values = (data is Map ? data['languages'] : null) as List<dynamic>? ?? [];
+    return values.map((value) => value.toString().toLowerCase()).toSet();
+  }
+
   Future<Map<String, dynamic>> execute(String language, String code, {String stdin = ''}) async =>
       Map<String, dynamic>.from(await _request('POST', '/api/execute', body: {
         'language': language, 'code': code, 'stdin': stdin,

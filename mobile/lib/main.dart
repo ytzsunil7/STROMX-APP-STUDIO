@@ -105,7 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if (notice != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(notice!, style: const TextStyle(color: Colors.lightGreenAccent))),
         const SizedBox(height: 18), ElevatedButton(onPressed: busy ? null : submit, child: Text(busy ? 'Please wait…' : signup ? 'Create account' : 'Sign in')),
         TextButton(onPressed: () => setState(() { signup = !signup; error = null; notice = null; }), child: Text(signup ? 'Already have an account? Sign in' : 'New here? Create account')),
-      ])))));
+      ]))))));
 }
 
 class HomeScreen extends StatefulWidget {

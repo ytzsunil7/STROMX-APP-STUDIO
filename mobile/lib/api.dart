@@ -21,15 +21,14 @@ class StromxApi {
 
   Future<dynamic> _request(String method, String path, {Object? body}) async {
     final uri = Uri.parse('$baseUrl$path');
-    late http.Response response;
+    late final http.Response response;
     try {
-      switch (method) {
-        case 'POST':
-          response = await http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 35));
-        case 'PUT':
-          response = await http.put(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 35));
-        default:
-          response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 35));
+      if (method == 'POST') {
+        response = await http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 35));
+      } else if (method == 'PUT') {
+        response = await http.put(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 35));
+      } else {
+        response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 35));
       }
     } catch (_) {
       throw Exception('Network connection failed. Check your internet and try again.');

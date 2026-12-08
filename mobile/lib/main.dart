@@ -257,9 +257,17 @@ class _ProjectScreenState extends State<ProjectScreen> {
       setState(() { output = 'Cloud Run is not enabled for $currentLanguage projects yet. You can still edit and save these files. Use a supported compiled language such as Python or TypeScript to run code.'; });
       return;
     }
-    setState(() { running = true; output = 'Running…'; });
-    try { final result = await StromxApi.instance.execute(language ?? 'python', editor.text); output = result['output']?.toString() ?? 'No output'; }
-    catch (e) { output = e.toString(); }
+    setState(() { running = true; output = 'Checking compiler…'; });
+    try {
+      final supported = await StromxApi.instance.compilerLanguages();
+      if (!supported.contains(currentLanguage)) {
+        output = 'Cloud compiler is not currently available for $currentLanguage. Your files can still be edited and saved. Choose a language shown as available by the cloud compiler.';
+      } else {
+        output = 'Running…';
+        final result = await StromxApi.instance.execute(currentLanguage, editor.text);
+        output = result['output']?.toString() ?? 'No output';
+      }
+    } catch (e) { output = e.toString(); }
     if (mounted) setState(() => running = false);
   }
   void _message(String value) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));

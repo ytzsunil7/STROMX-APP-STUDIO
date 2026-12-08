@@ -60,6 +60,27 @@ def config():
 @app.get("/api/health")
 def health(): return {"status":"ok","name":"STROMX APP STUDIO","version":"0.3.0"}
 
+@app.get("/api/diagnostics/egress")
+def egress_diagnostics():
+    """Return this Render instance's public egress IP for provider geolocation troubleshooting."""
+    req=urllib.request.Request("https://api.ipify.org?format=json",headers={"User-Agent":"STROMX-App-Studio/0.3"})
+    try:
+        with urllib.request.urlopen(req,timeout=8) as response:
+            payload=json.loads(response.read().decode("utf-8"))
+        ip=str(payload.get("ip",""))
+        import ipaddress
+        parsed=ipaddress.ip_address(ip)
+        return {
+            "egress_ip":str(parsed),
+            "ip_version":parsed.version,
+            "hosting_region":os.getenv("RENDER_REGION","unknown"),
+            "hosting_provider":"Render",
+            "known_outbound_ranges":["74.220.52.0/24","74.220.60.0/24"],
+            "note":"Geolocation is not inferred here. Submit this exact IP and the hosting details to Google for review."
+        }
+    except Exception:
+        raise HTTPException(503,"Could not determine the current outbound IP. Please retry later.") from None
+
 # Sandboxed cloud execution through Wandbox. Never execute submitted code on this web server.
 WANDBOX_LANGUAGES={
  "python":"Python","java":"Java","c":"C","cpp":"C++","go":"Go","rust":"Rust",

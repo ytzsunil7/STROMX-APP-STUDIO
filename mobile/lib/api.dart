@@ -19,16 +19,16 @@ class StromxApi {
     if (_token != null) 'Authorization': 'Bearer $_token',
   };
 
-  Future<dynamic> _request(String method, String path, {Object? body}) async {
+  Future<dynamic> _request(String method, String path, {Object? body, Duration timeout = const Duration(seconds: 35)}) async {
     final uri = Uri.parse('$baseUrl$path');
     late final http.Response response;
     try {
       if (method == 'POST') {
-        response = await http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 35));
+        response = await http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(timeout);
       } else if (method == 'PUT') {
-        response = await http.put(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 35));
+        response = await http.put(uri, headers: _headers, body: jsonEncode(body)).timeout(timeout);
       } else {
-        response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 35));
+        response = await http.get(uri, headers: _headers).timeout(timeout);
       }
     } catch (_) {
       throw Exception('Network connection failed. Check your internet and try again.');
@@ -63,7 +63,7 @@ class StromxApi {
   }
 
   Future<Map<String, dynamic>> generate(String id, String idea) async =>
-      Map<String, dynamic>.from(await _request('POST', '/api/projects/$id/generate', body: {'idea': idea}));
+      Map<String, dynamic>.from(await _request('POST', '/api/projects/$id/generate', body: {'idea': idea}, timeout: const Duration(seconds: 170)));
 
   Future<Map<String, dynamic>> execute(String language, String code, {String stdin = ''}) async =>
       Map<String, dynamic>.from(await _request('POST', '/api/execute', body: {

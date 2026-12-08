@@ -252,6 +252,11 @@ class _ProjectScreenState extends State<ProjectScreen> {
   }
   Future<void> runCode() async {
     if (selectedPath == null) return;
+    final currentLanguage = (language ?? 'python').toLowerCase();
+    if (currentLanguage == 'html' || currentLanguage == 'javascript') {
+      setState(() { output = 'Cloud Run is not enabled for $currentLanguage projects yet. You can still edit and save these files. Use a supported compiled language such as Python or TypeScript to run code.'; });
+      return;
+    }
     setState(() { running = true; output = 'Running…'; });
     try { final result = await StromxApi.instance.execute(language ?? 'python', editor.text); output = result['output']?.toString() ?? 'No output'; }
     catch (e) { output = e.toString(); }

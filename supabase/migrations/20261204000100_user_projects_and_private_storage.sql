@@ -12,6 +12,10 @@ create table if not exists public.studio_projects (
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now()
 );
+-- Also repair installations where the table was created before these flags existed.
+alter table public.studio_projects
+ add column if not exists is_private boolean not null default false,
+ add column if not exists is_pinned boolean not null default false;
 create index if not exists studio_projects_user_updated_idx
  on public.studio_projects(user_id, is_pinned desc, updated_at desc);
 alter table public.studio_projects enable row level security;
